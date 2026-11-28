@@ -1,6 +1,6 @@
 # BangBang HTML5 — Hướng dẫn cài và chơi
 
-Bản chạy trên máy cá nhân, có sẵn server, dữ liệu game và Python đi kèm. Chỉ cần giải nén đầy đủ rồi mở **Choi_Ngay.bat**.
+Bản chạy trên máy cá nhân, có sẵn server, dữ liệu game và Python cho Windows. Trên Windows chỉ cần giải nén đầy đủ rồi mở **Choi_Ngay.bat**. Trên Linux xem [Chạy trên Linux](#chạy-trên-linux).
 
 ## 1. Chuẩn bị
 
@@ -9,7 +9,50 @@ Bản chạy trên máy cá nhân, có sẵn server, dữ liệu game và Python
 - Có khoảng **5 GB trống** để chứa thư mục game và dữ liệu phát sinh; nếu giữ cả ZIP tải về thì cần thêm chỗ cho ZIP.
 - Không cần cài Python, pip, Flash Player hoặc phần mềm quản lý database.
 
-File BAT đi kèm dùng cho Windows. Không dùng file này để khởi động trên macOS, Linux hoặc điện thoại.
+File BAT đi kèm dùng cho Windows. Linux dùng `Choi_Ngay.sh` theo hướng dẫn ngay dưới đây. macOS và điện thoại chưa được hỗ trợ.
+
+## Chạy trên Linux
+
+Các mục 4 đến 9 dùng chung cho cả hai hệ điều hành. Chỗ nào ghi `Choi_Ngay.bat` thì trên Linux là `Choi_Ngay.sh`.
+
+### Cần có
+
+- Linux 64-bit.
+- **Python 3.11 trở lên** (kiểm tra bằng `python3 --version`). Không cần pip hay thư viện ngoài. Thư mục `runtime/` chỉ dành cho Windows.
+- Trình duyệt như Chromium, Chrome hoặc Firefox.
+- Khoảng 5 GB trống. Nếu dùng `git clone` thì cần thêm chỗ cho lịch sử git.
+
+Cài Python nếu máy chưa có:
+
+```bash
+sudo pacman -S python            # Arch, CachyOS
+sudo apt install python3         # Debian, Ubuntu
+sudo dnf install python3         # Fedora
+```
+
+### Tải và chạy
+
+```bash
+git clone https://github.com/NguyenNguyen0/BangBangOffline.git
+cd BangBangOffline
+./Choi_Ngay.sh
+```
+
+Nếu tải ZIP rồi gặp lỗi `Permission denied`, chạy `chmod +x Choi_Ngay.sh` một lần, hoặc gọi `sh Choi_Ngay.sh`.
+
+Giữ cửa sổ terminal mở và đợi dòng **SẴN SÀNG**. Trình duyệt sẽ tự mở trang game (thường là `http://127.0.0.1:19083/html5/`) và web buff. Đăng nhập bằng tài khoản ở mục 3. Khóa mở web buff nằm trong file `data/admin_buff.key`.
+
+Nhấn **Ctrl+C** trong terminal để dừng server. Dữ liệu chơi được lưu trong `data/bangbang.sqlite3`.
+
+### Tùy chọn
+
+| Lệnh | Tác dụng |
+|---|---|
+| `./Choi_Ngay.sh --check` | Kiểm tra Python, database và backend C++ rồi thoát |
+| `./Choi_Ngay.sh --no-browser` | Chạy server nhưng không tự mở trình duyệt |
+| `PYTHON=python3.12 ./Choi_Ngay.sh` | Chọn phiên bản Python khác |
+
+Game dùng backend C++ trong `server/native/` khi máy chạy được. Nếu không, game tự chuyển sang bản Python.
 
 ## 2. Tải và giải nén
 

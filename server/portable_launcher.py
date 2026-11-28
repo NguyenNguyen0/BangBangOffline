@@ -1,4 +1,4 @@
-"""Portable entry point. Run with the bundled interpreter; no global Python/pip."""
+"""Portable entry point. Windows: bundled interpreter. Linux: system Python 3.11+. No pip."""
 from __future__ import annotations
 import argparse
 import contextlib
@@ -23,6 +23,8 @@ def available_port(start):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
             if os.name == 'nt':
                 probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            else:  # skip TIME_WAIT so a restart keeps the same port/origin
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 probe.bind(('127.0.0.1', port))
             except OSError:
@@ -49,9 +51,18 @@ def open_pages(url):
 
 @contextlib.contextmanager
 def project_lock(directory):
-    import msvcrt
     directory.mkdir(parents=True, exist_ok=True)
     with open(directory / 'server.lock', 'a+b') as handle:
+        if os.name != 'nt':
+            import fcntl
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)  # released on close
+            except OSError:
+                yield False
+                return
+            yield True
+            return
+        import msvcrt
         if handle.tell() == 0:
             handle.write(b'0'); handle.flush()
         handle.seek(0)
@@ -76,10 +87,13 @@ def main():
     parser.add_argument('--admin-key', type=Path, default=ROOT / 'data/admin_buff.key')
     args = parser.parse_args()
     os.chdir(ROOT)
-    if os.name != 'nt' or sys.maxsize < 2**32:
-        raise RuntimeError('Gói portable này dành cho Windows 64-bit.')
-    if sys.version_info[:3] != (3, 13, 15):
-        raise RuntimeError('Hãy chạy Choi_Ngay.bat để dùng đúng Python đi kèm.')
+    if sys.maxsize < 2**32:
+        raise RuntimeError('Game cần Python 64-bit.')
+    if os.name == 'nt':
+        if sys.version_info[:3] != (3, 13, 15):
+            raise RuntimeError('Hãy chạy Choi_Ngay.bat để dùng đúng Python đi kèm.')
+    elif sys.version_info < (3, 11):
+        raise RuntimeError('Cần Python 3.11 trở lên.')
     database = args.database.resolve()
     if not database.is_file():
         raise RuntimeError('Thiếu database mẫu. Giải nén đầy đủ gói game; không tự tạo hoặc ghi đè save.')
