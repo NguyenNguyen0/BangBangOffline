@@ -189,6 +189,62 @@ Web buff hiện chỉ cho truy cập từ chính máy chủ qua `localhost`/`127
 
 Hiện hãy dùng mục 3 để chơi trên một máy. Phần LAN này giải thích điều kiện và giới hạn, không phải hướng dẫn xác nhận rằng chỉ đổi bind là chơi LAN được.
 
+## 10. Chạy bản Flash (thử nghiệm, chỉ trên máy này)
+
+Gói có sẵn client Flash gốc (`www/TankLoaderR150.swf`) cùng server dùng chung. Mục này dành cho người muốn thử bản Flash trên trình duyệt cũ còn hỗ trợ plugin. Chưa được kiểm thử đầy đủ.
+
+> **Cảnh báo:** Adobe đã ngừng Flash Player từ 31/12/2020 và không còn vá lỗi bảo mật. Chỉ dùng trình duyệt cũ trong profile riêng, không đăng nhập tài khoản quan trọng và không dùng để lướt web.
+
+### Yêu cầu
+
+- Trình duyệt còn hỗ trợ plugin NPAPI, ví dụ **Waterfox Classic** hoặc **Pale Moon**. Chrome và Firefox hiện tại không chạy được Flash.
+- Flash Player 32 (bản cuối) dạng plugin. Lấy từ nguồn lưu trữ chính thức hoặc nguồn bạn tin cậy, không tải từ link lạ.
+- Python 3.11 trở lên (như mục Linux ở trên).
+
+Sau khi cài plugin, mở `about:plugins` trên trình duyệt. Nếu thấy **Shockwave Flash** thì đã nhận.
+
+### Chạy server
+
+Chạy các lệnh sau trong thư mục gốc của repo. Lệnh đầu tạo bản sao save để không đụng dữ liệu thật; server chỉ nghe trên `127.0.0.1`.
+
+```bash
+python3 -c "import sqlite3;sqlite3.connect('data/bangbang.sqlite3').backup(sqlite3.connect('/tmp/bb-flash.sqlite3'))"
+BB_DATABASE=/tmp/bb-flash.sqlite3 python3 -B -X utf8 - <<'EOF'
+import os, socket, sys
+# Ép mọi socket bind 0.0.0.0 về 127.0.0.1 để máy khác trong mạng không vào được
+_bind = socket.socket.bind
+def _local(self, addr):
+    if isinstance(addr, tuple) and addr[0] == '0.0.0.0':
+        addr = ('127.0.0.1', addr[1])
+    return _bind(self, addr)
+socket.socket.bind = _local
+sys.path.insert(0, os.path.abspath('server'))
+import app
+sys.argv = ['app.py', '--bind', '127.0.0.1', '--port', '18083', '--log-level', 'INFO']
+app.main()
+EOF
+```
+
+Đợi dòng `listening :49119`. Dòng `port 843 bind failed` có thể bỏ qua, server vẫn chạy bình thường.
+
+### Mở game
+
+1. Mở trình duyệt Flash và vào `http://127.0.0.1:18083/`.
+2. Đăng nhập bằng tài khoản mẫu ở mục 3.
+3. Bấm **Vào game**. Lần đầu tải module có thể mất vài phút.
+
+### Lỗi thường gặp
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Không thấy vùng game, chỉ có ô trống | Kiểm tra `about:plugins`; plugin chưa được nhận. |
+| `Address already in use` | Cổng 18083 hoặc 49119 đang bị dùng. Đóng server khác rồi thử lại. |
+| Đứng ở màn loading | Xem cửa sổ server có dòng `GET /rez/...` mới không. Nếu không có, ghi lại log để kiểm tra. |
+
+### Dọn dẹp
+
+Nhấn **Ctrl+C** để dừng server. Xóa `/tmp/bb-flash.sqlite3` nếu không cần nữa, và gỡ plugin Flash khi không dùng.
+
 ## Thành phần đi kèm
 
 Gói gồm mã nguồn chạy game, database mẫu, tài nguyên và Python 3.13.15 x64. Giấy phép của Python và thư viện đi kèm được giữ trong các thư mục tương ứng.
